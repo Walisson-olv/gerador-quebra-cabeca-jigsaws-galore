@@ -3,7 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Importar Quebra-Cabeça</title>
+<title>Gerador de Quebra-Cabeça</title>
+<meta name="description" content="Transforme qualquer imagem em um quebra-cabeça do Jigsaws Galore, em alta resolução.">
+<meta name="theme-color" content="#2f6b4f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Nunito+Sans:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -47,13 +52,14 @@ code{font-size:14px;background:light-dark(#efece3,#26342c);padding:2px 6px;borde
 .tabs button{width:auto;margin:0;min-height:44px;padding:0 18px;font-size:16px;background:transparent;color:var(--ink);border:1px solid var(--line)}
 .tabs button[aria-selected=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
 .note{font-size:14px;color:var(--mute);margin-top:14px}
+.note a,.status a{color:var(--ok);font-weight:700}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>Importar quebra-cabeça</h1>
-  <p class="lead">Escolha uma imagem e ela vira um quebra-cabeça do Jigsaws Galore, em alta resolução. Tudo acontece aqui no seu navegador: a imagem não é enviada para lugar nenhum.</p>
+  <h1>Gerador de quebra-cabeça</h1>
+  <p class="lead">Escolha uma imagem e ela vira um quebra-cabeça do <b>Jigsaws Galore</b>, em alta resolução. Tudo acontece aqui no seu navegador: a imagem não é enviada para lugar nenhum.</p>
 
   <div class="card">
     <div class="lid" id="lid" tabindex="0" role="button" aria-label="Escolher imagem">
@@ -82,6 +88,13 @@ code{font-size:14px;background:light-dark(#efece3,#26342c);padding:2px 6px;borde
     </div>
     <ol id="steps"></ol>
     <p class="note">A pasta certa é a que tem os arquivos <code>.jsm</code> do jogo, como <code>Sorrento.jsm</code>. Se não achar, abra o jogo uma vez antes: ele cria a pasta na primeira vez.</p>
+  </div>
+
+  <div class="card steps">
+    <h2>Usar sem internet</h2>
+    <p class="hint" style="margin:0 0 4px">Instale o gerador no computador e use quando quiser, mesmo offline.</p>
+    <button id="install" hidden>Instalar no computador</button>
+    <p class="note"><a href="https://github.com/Walisson-olv/gerador-quebra-cabeca-jigsaws-galore/releases/latest" target="_blank" rel="noopener">Baixar a versão para computador (.zip)</a> · <a href="https://github.com/Walisson-olv/gerador-quebra-cabeca-jigsaws-galore" target="_blank" rel="noopener">Código no GitHub</a></p>
   </div>
 </div>
 
@@ -225,20 +238,27 @@ go.onclick = async () => {
       a.download = arq + ".jsm";
       document.body.appendChild(a); a.click();
       setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 10000);
-      setStatus(`Pronto: “${arq}.jsm” (${nw} × ${nh}) foi baixado. Se o download não começou, use a versão offline desta página (arquivo .html).`, "ok");
+      setStatus(`Pronto: “${arq}.jsm” (${nw} × ${nh}) foi baixado. Agora siga os passos abaixo.`, "ok");
     }
   } catch (e) {
     const c = e && e.code;
     if (c && c !== "declined" && c !== "rate_limited" && c !== "bad_request") {
       st.className = "status bad";
-      st.innerHTML = 'O download não é permitido aqui. Use a página aberta para todos: <a href="https://walisson-olv.github.io/importar-quebra-cabeca/" target="_blank" rel="noopener">walisson-olv.github.io/importar-quebra-cabeca</a>';
+      st.innerHTML = 'O download não é permitido aqui. Use a página aberta para todos: <a href="https://walisson-olv.github.io/gerador-quebra-cabeca-jigsaws-galore/" target="_blank" rel="noopener">walisson-olv.github.io/gerador-quebra-cabeca-jigsaws-galore</a>';
     } else {
       setStatus(c === "declined" ? "Download cancelado." : c === "rate_limited" ? "Espere um instante e clique de novo." : "Algo deu errado: " + (e && e.message || e), "bad");
     }
   } finally { refresh(); }
 };
 
-window.__jg = { buildJsm, zip, crc32 };   // usado só para conferência
+// instalação como app (Chrome/Edge) e funcionamento offline
+let promptEv = null;
+const inst = $("install");
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); promptEv = e; inst.hidden = false; });
+inst.onclick = async () => { if (!promptEv) return; promptEv.prompt(); await promptEv.userChoice.catch(() => {}); promptEv = null; inst.hidden = true; };
+if ("serviceWorker" in navigator && /github\.io$/.test(location.hostname)) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
 }
 </script>
 </body>
