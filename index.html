@@ -229,7 +229,12 @@ go.onclick = async () => {
     }
   } catch (e) {
     const c = e && e.code;
-    setStatus(c === "declined" ? "Download cancelado." : c === "rate_limited" ? "Espere um instante e clique de novo." : "Algo deu errado: " + (e && e.message || e), "bad");
+    if (c && c !== "declined" && c !== "rate_limited" && c !== "bad_request") {
+      st.className = "status bad";
+      st.innerHTML = 'O download não é permitido aqui. Use a página aberta para todos: <a href="https://walisson-olv.github.io/importar-quebra-cabeca/" target="_blank" rel="noopener">walisson-olv.github.io/importar-quebra-cabeca</a>';
+    } else {
+      setStatus(c === "declined" ? "Download cancelado." : c === "rate_limited" ? "Espere um instante e clique de novo." : "Algo deu errado: " + (e && e.message || e), "bad");
+    }
   } finally { refresh(); }
 };
 
