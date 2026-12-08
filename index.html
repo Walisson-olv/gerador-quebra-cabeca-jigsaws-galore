@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Importar Quebra-Cabeça</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Nunito+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly hobby tool, warm and direct
+   IDEA: the lid of a jigsaw box: your picture becomes the box art
+   PICTURE: the chosen image cut by a puzzle-piece grid overlay, large
+   COLOUR and TYPE: felt-table green field, card-white panel, tangerine accent; Fraunces + Nunito Sans
+   LAYOUT: one column: title, box lid (drop zone/preview), name, big button, then where to put the file */
+:root{color-scheme:light dark;
+--bg:light-dark(#2f6b4f,#14271d);--card:light-dark(#fbfaf6,#1d2a23);--ink:light-dark(#1d2620,#eef2ee);
+--mute:light-dark(#5d6b62,#a9b8ae);--line:light-dark(#dcd9cf,#33463a);--acc:#f08a24;--accink:#2a1600;--ok:light-dark(#2f6b4f,#7fd1a3);--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.wrap{max-width:720px;margin:0 auto;padding:clamp(20px,4vw,48px) 16px 48px}
+h1{font:600 clamp(32px,6vw,46px)/1.05 Fraunces,Georgia,serif;color:#fff;margin:0 0 8px;text-wrap:balance}
+.lead{color:#d9eadf;margin:0 0 24px;max-width:56ch}
+.card{background:var(--card);border-radius:18px;padding:clamp(16px,3vw,28px);box-shadow:0 18px 40px rgba(0,0,0,.25)}
+.lid{position:relative;aspect-ratio:4/3;border-radius:12px;border:2px dashed var(--line);display:grid;place-items:center;cursor:pointer;overflow:hidden;background:light-dark(#f1efe7,#18221c);transition:border-color .2s}
+.lid.over,.lid:focus-visible{border-color:var(--acc);outline:none}
+.lid img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#111}
+.lid svg.grid{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.55}
+.empty{text-align:center;color:var(--mute);padding:16px}
+.empty svg{width:72px;height:72px;display:block;margin:0 auto 10px}
+.empty b{display:block;color:var(--ink);font-size:18px}
+.meta{font-size:14px;color:var(--mute);margin:10px 2px 0;min-height:1.4em}
+label{display:block;font-weight:700;margin:20px 0 6px}
+input[type=text]{width:100%;font:inherit;font-size:16px;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:48px}
+input[type=text]:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.hint{font-size:14px;color:var(--mute);margin:6px 2px 0}
+button{font:700 18px/1 "Nunito Sans",sans-serif;width:100%;margin-top:22px;min-height:56px;border:0;border-radius:12px;background:var(--acc);color:var(--accink);cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.status{margin:14px 2px 0;font-weight:700;min-height:1.5em}
+.status.ok{color:var(--ok)}.status.bad{color:var(--bad)}
+h2{font:600 24px/1.15 Fraunces,Georgia,serif;margin:0 0 12px}
+.steps{margin-top:20px}
+ol{margin:0;padding-left:1.3em}ol li{margin:0 0 10px}
+code{font-size:14px;background:light-dark(#efece3,#26342c);padding:2px 6px;border-radius:6px;overflow-wrap:anywhere}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.tabs button{width:auto;margin:0;min-height:44px;padding:0 18px;font-size:16px;background:transparent;color:var(--ink);border:1px solid var(--line)}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.note{font-size:14px;color:var(--mute);margin-top:14px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Importar quebra-cabeça</h1>
+  <p class="lead">Escolha uma imagem e ela vira um quebra-cabeça do Jigsaws Galore, em alta resolução. Tudo acontece aqui no seu navegador: a imagem não é enviada para lugar nenhum.</p>
+
+  <div class="card">
+    <div class="lid" id="lid" tabindex="0" role="button" aria-label="Escolher imagem">
+      <div class="empty" id="empty">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><path fill="#f08a24" d="M10 18h14a6 6 0 1 1 12 0h14v14a6 6 0 1 0 0 12v12H36a6 6 0 1 0-12 0H10V44a6 6 0 1 1 0-12z"/></svg>
+        <b>Clique ou arraste uma imagem aqui</b>
+        JPG, PNG ou WEBP
+      </div>
+    </div>
+    <input type="file" id="file" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp" hidden>
+    <p class="meta" id="meta"></p>
+
+    <label for="nome">Nome do quebra-cabeça</label>
+    <input type="text" id="nome" maxlength="40" placeholder="Ex.: Praia no fim de tarde" autocomplete="off">
+    <p class="hint">Acentos são removidos, porque o jogo não os mostra.</p>
+
+    <button id="go" disabled>Importar quebra-cabeça</button>
+    <p class="status" id="status" role="status"></p>
+  </div>
+
+  <div class="card steps">
+    <h2>Depois de baixar</h2>
+    <div class="tabs" role="tablist">
+      <button role="tab" id="t-win" aria-selected="true">Windows</button>
+      <button role="tab" id="t-mac" aria-selected="false">Mac</button>
+    </div>
+    <ol id="steps"></ol>
+    <p class="note">A pasta certa é a que tem os arquivos <code>.jsm</code> do jogo, como <code>Sorrento.jsm</code>. Se não achar, abra o jogo uma vez antes: ele cria a pasta na primeira vez.</p>
+  </div>
+</div>
+
+<script>
+{
+const TPL_B64 = "BQCEEQAAhBEAAAAAAACEEQAAAAAAAAV2Ny4zNQAAAAAAAAAAAAAAAAAAYJImQQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACUltcG9ydGFkbwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAA/AAAAPwEAAAABADQS6tABADcBNAEWAA4AIAAHAA4AAAAAAAAA6AOZAugDmQIAAAAAAAAAAAAAAAAAAAAAAAABDTRRZllUEEAeEDdiUWkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAiR3JheSBEZXNpZ24gQXNzb2NpYXRlcyAoQXBwIFN0b3JlKQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGQAAAAAAAAAAAAAAAAAAQAAAABYAgAAkpSiAAAAAABCTWa/AQAAAAAANgAAACgAAADwAAAAnwAAAAEAGAAAAAAAML8BAGQAAABkAAAAAAAAAAAAAAA=";
+const BMP_AT = 4484, PTR_JPEG = 4272, DIMS = 4296, NOME_AT = 46, DESC_AT = 176;
+const MAX = 2000, THUMB_W = 240;
+
+const $ = id => document.getElementById(id);
+const lid = $("lid"), fileIn = $("file"), nome = $("nome"), go = $("go"), st = $("status"), meta = $("meta");
+let chosen = null, downloads = null;
+
+const STEPS = {
+  win: [
+    "Em <b>Downloads</b>, copie o arquivo <b>.jsm</b> baixado (se veio um <b>.zip</b>, extraia antes: clique com o botão direito → Extrair tudo).",
+    "Abra o Explorador de Arquivos, clique na barra de endereço, digite <code>%APPDATA%</code> e aperte Enter.",
+    "Entre na pasta do <b>Jigsaws Galore</b>, depois <b>Jigsaws</b> e <b>More Jigsaws</b>, e cole o arquivo ali.",
+    "Feche o jogo e abra de novo. O quebra-cabeça aparece em <b>More Jigsaws</b>."
+  ],
+  mac: [
+    "Em <b>Downloads</b>, pegue o arquivo <b>.jsm</b> baixado (se veio um <b>.zip</b>, dê dois cliques para extrair).",
+    "No Finder, aperte <b>⇧⌘G</b>, cole <code>~/Library/Application Support/Jigsaws Galore Free/Jigsaws/More Jigsaws</code> e aperte Enter.",
+    "Arraste o arquivo <b>.jsm</b> para essa pasta.",
+    "Feche o jogo (⌘Q) e abra de novo. O quebra-cabeça aparece em <b>More Jigsaws</b>."
+  ]
+};
+function showSteps(k){
+  $("steps").innerHTML = STEPS[k].map(s => "<li>" + s + "</li>").join("");
+  $("t-win").setAttribute("aria-selected", k === "win");
+  $("t-mac").setAttribute("aria-selected", k === "mac");
+}
+$("t-win").onclick = () => showSteps("win");
+$("t-mac").onclick = () => showSteps("mac");
+showSteps(/Mac/i.test(navigator.platform || navigator.userAgent) ? "mac" : "win");
+
+function setStatus(msg, kind){ st.textContent = msg; st.className = "status" + (kind ? " " + kind : ""); }
+function cleanName(s){
+  return s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9 ]/g, "").replace(/\s+/g, " ").trim().slice(0, 40);
+}
+function refresh(){ go.disabled = !chosen || !cleanName(nome.value); }
+
+function grid(w, h){
+  const cols = 8, rows = Math.max(3, Math.round(8 * h / w));
+  let p = "";
+  for (let i = 1; i < cols; i++) p += `M${i / cols * 100} 0V100`;
+  for (let j = 1; j < rows; j++) p += `M0 ${j / rows * 100}H100`;
+  return `<svg class="grid" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${p}" stroke="#fff" stroke-width=".35" fill="none" vector-effect="non-scaling-stroke"/></svg>`;
+}
+
+async function pick(f){
+  if (!f || !f.type.startsWith("image/")) { setStatus("Esse arquivo não é uma imagem.", "bad"); return; }
+  let bmp;
+  try { bmp = await createImageBitmap(f); } catch { setStatus("Não consegui abrir essa imagem. Tente JPG ou PNG.", "bad"); return; }
+  chosen = { file: f, bmp };
+  const url = URL.createObjectURL(f);
+  lid.innerHTML = "";
+  const img = new Image(); img.src = url; img.alt = "Imagem escolhida";
+  lid.appendChild(img);
+  lid.insertAdjacentHTML("beforeend", grid(bmp.width, bmp.height));
+  const small = Math.max(bmp.width, bmp.height) < 1200;
+  meta.textContent = `${bmp.width} × ${bmp.height} pixels` + (small ? " · imagem pequena: pode ficar sem nitidez" : "");
+  if (!nome.value) nome.value = f.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").slice(0, 40);
+  setStatus("");
+  refresh();
+}
+
+lid.onclick = () => fileIn.click();
+lid.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileIn.click(); } };
+fileIn.onchange = () => pick(fileIn.files[0]);
+lid.ondragover = e => { e.preventDefault(); lid.classList.add("over"); };
+lid.ondragleave = () => lid.classList.remove("over");
+lid.ondrop = e => { e.preventDefault(); lid.classList.remove("over"); pick(e.dataTransfer.files[0]); };
+nome.oninput = refresh;
+
+// --- montagem do arquivo .jsm ---
+function tpl(){ const b = atob(TPL_B64), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+function canvasOf(src, w, h){
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, w, h);
+  x.imageSmoothingQuality = "high"; x.drawImage(src, 0, 0, w, h); return c;
+}
+async function buildJsm(bmp, name){
+  const W = bmp.width, H = bmp.height;
+  let nw, nh;
+  if (W >= H) { nw = Math.min(W, MAX); nh = Math.round(nw * H / W); } else { nh = Math.min(H, MAX); nw = Math.round(nh * W / H); }
+  const main = canvasOf(bmp, nw, nh);
+  const jpg = new Uint8Array(await (await new Promise(r => main.toBlob(r, "image/jpeg", 0.92))).arrayBuffer());
+  const tw = THUMB_W, th = Math.max(1, Math.round(THUMB_W * H / W));
+  const px = canvasOf(main, tw, th).getContext("2d").getImageData(0, 0, tw, th).data;
+  const stride = (tw * 3 + 3) & ~3, pix = new Uint8Array(stride * th);
+  for (let y = 0; y < th; y++) {            // BMP: linhas de baixo para cima, BGR
+    const row = (th - 1 - y) * stride;
+    for (let x = 0; x < tw; x++) { const s = (y * tw + x) * 4, d = row + x * 3; pix[d] = px[s + 2]; pix[d + 1] = px[s + 1]; pix[d + 2] = px[s]; }
+  }
+  const t = tpl(), head = t.slice(0, BMP_AT), bh = t.slice(BMP_AT, BMP_AT + 54);
+  const enc = new TextEncoder().encode(name);
+  head[NOME_AT] = enc.length; head.set(enc, NOME_AT + 1);
+  head.set(new Uint8Array([...enc, 13, 10, 0]), DESC_AT);
+  const dv = new DataView(head.buffer);
+  dv.setUint32(PTR_JPEG, BMP_AT + 54 + pix.length, true);
+  [nw, nh, nw, nh].forEach((v, i) => dv.setUint16(DIMS + i * 2, v, true));
+  const bv = new DataView(bh.buffer);
+  bv.setUint32(2, 54 + pix.length, true); bv.setInt32(18, tw, true); bv.setInt32(22, th, true); bv.setUint32(34, pix.length, true);
+  const out = new Uint8Array(head.length + 54 + pix.length + jpg.length);
+  out.set(head, 0); out.set(bh, BMP_AT); out.set(pix, BMP_AT + 54); out.set(jpg, BMP_AT + 54 + pix.length);
+  return { bytes: out, nw, nh };
+}
+
+// --- zip simples (sem compressão) ---
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u){ let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zip(fname, data){
+  const n = new TextEncoder().encode(fname), crc = crc32(data), L = data.length;
+  const lh = new DataView(new ArrayBuffer(30)), ch = new DataView(new ArrayBuffer(46)), eo = new DataView(new ArrayBuffer(22));
+  lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint32(14, crc, true); lh.setUint32(18, L, true); lh.setUint32(22, L, true); lh.setUint16(26, n.length, true);
+  ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint32(16, crc, true); ch.setUint32(20, L, true); ch.setUint32(24, L, true); ch.setUint16(28, n.length, true);
+  const cdOff = 30 + n.length + L;
+  eo.setUint32(0, 0x06054b50, true); eo.setUint16(8, 1, true); eo.setUint16(10, 1, true); eo.setUint32(12, 46 + n.length, true); eo.setUint32(16, cdOff, true);
+  return new Blob([lh.buffer, n, data, ch.buffer, n, eo.buffer]);
+}
+
+go.onclick = async () => {
+  const name = cleanName(nome.value);
+  if (!chosen || !name) return;
+  go.disabled = true; setStatus("Montando o quebra-cabeça…");
+  try {
+    const { bytes, nw, nh } = await buildJsm(chosen.bmp, name);
+    const arq = name.replace(/ /g, "") || "Foto";
+    if (downloads === null && window.claude && window.claude.use) {
+      try { downloads = await window.claude.use("downloads"); } catch { downloads = undefined; }
+    }
+    if (downloads) {
+      // dentro do Claude: só aceita .zip, então o .jsm vai dentro de um zip
+      await downloads.save({ filename: "Quebra-cabeca-" + arq + ".zip", data: zip(arq + ".jsm", bytes) });
+      setStatus(`Pronto: “${name}” (${nw} × ${nh}). Extraia o .zip e siga os passos abaixo.`, "ok");
+    } else {
+      // fora do Claude (versão offline): baixa o .jsm direto
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([bytes], { type: "application/octet-stream" }));
+      a.download = arq + ".jsm";
+      document.body.appendChild(a); a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 10000);
+      setStatus(`Pronto: “${arq}.jsm” (${nw} × ${nh}) foi baixado. Se o download não começou, use a versão offline desta página (arquivo .html).`, "ok");
+    }
+  } catch (e) {
+    const c = e && e.code;
+    setStatus(c === "declined" ? "Download cancelado." : c === "rate_limited" ? "Espere um instante e clique de novo." : "Algo deu errado: " + (e && e.message || e), "bad");
+  } finally { refresh(); }
+};
+
+window.__jg = { buildJsm, zip, crc32 };   // usado só para conferência
+}
+</script>
+</body>
+</html>
